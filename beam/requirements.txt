@@ -1,0 +1,7 @@
+# Dependencias del pipeline de Apache Beam (Capa Silver).
+# Permiten ejecutar beam/pipeline.py de forma standalone (sin la imagen de Airflow).
+#   python -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#   python pipeline.py
+apache-beam==2.57.0   # motor del pipeline (lectura, CoGroupByKey, Side Outputs)
+pyarrow==16.1.0       # esquema estricto + escritura Parquet

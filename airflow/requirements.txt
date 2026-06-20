@@ -1,0 +1,9 @@
+# Dependencias de la imagen de Airflow (instaladas por airflow/Dockerfile).
+# Permiten que las tareas del DAG ejecuten Beam, el loader y dbt en el mismo
+# contenedor. Versiones fijadas para garantizar reproducibilidad.
+apache-beam==2.57.0      # Fase 1: pipeline de ingesta y Capa Silver
+pyarrow==16.1.0          # esquema estricto (schema-enforcement) + Parquet
+pandas==2.1.4            # utilidades de datos (compatible con providers de Airflow)
+psycopg2-binary==2.9.9   # Fase 1.5: carga Parquet -> Postgres
+dbt-core==1.8.7          # Fase 2: motor de transformación (versión estable)
+dbt-postgres==1.8.2      # adaptador de dbt para PostgreSQL

@@ -1,0 +1,107 @@
+# =============================================================================
+# docker-compose.yml — Ecosistema local del pipeline Super-Market
+# =============================================================================
+# Levanta toda la infraestructura para ejecutar el pipeline de punta a punta
+# con un solo comando (`docker compose up -d`):
+#
+#   - postgres          : una instancia con DOS bases de datos:
+#                           * 'airflow'     -> metadata del orquestador
+#                           * 'supermarket' -> Capa Gold (la crea db/init/)
+#   - airflow-init      : contenedor de un solo uso; migra la BD de Airflow,
+#                         crea el usuario admin y la conexión fs_default.
+#   - airflow-webserver : UI de Airflow en http://localhost:8080
+#   - airflow-scheduler : ejecuta el DAG (LocalExecutor, sin Celery/Redis)
+#
+# Persistencia: la data de Postgres vive en el volumen 'postgres-db-volume'
+# (sobrevive a `down`; se borra solo con `down -v`). El código se monta por
+# bind-mount, así que los cambios en el host se reflejan dentro del contenedor.
+# =============================================================================
+
+# Ancla YAML reutilizada por los tres servicios de Airflow para no repetir
+# la imagen, las variables de entorno y los volúmenes.
+
+x-airflow-common: &airflow-common
+  build: ./airflow
+  env_file: .env
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    # Conexión a la Capa Gold disponible para las tareas (loader / dbt)
+    GOLD_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${GOLD_DB}
+    PYTHONPATH: /opt/airflow
+  # Bind-mounts: el código del host queda visible dentro del contenedor en vivo.
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags        # DAGs
+    - ./airflow/logs:/opt/airflow/logs        # logs de ejecución
+    - ./beam:/opt/airflow/beam                # pipeline Beam + loader
+    - ./dbt_project:/opt/airflow/dbt_project  # proyecto dbt
+    - ./data:/opt/airflow/data                # CSV crudos de entrada
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  # Postgres: aloja la metadata de Airflow y la Capa Gold (dos bases, una instancia).
+  postgres:
+    image: postgres:16
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}"]
+      interval: 10s
+      retries: 5
+      start_period: 10s
+    restart: always
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username "${_AIRFLOW_WWW_USER_USERNAME}" \
+          --password "${_AIRFLOW_WWW_USER_PASSWORD}" \
+          --firstname Admin --lastname User --role Admin \
+          --email admin@example.com || true
+        # Conexión requerida por el FileSensor (sensor_silver_data).
+        # Se recrea en cada init para garantizar reproducibilidad (idempotente).
+        airflow connections delete fs_default || true
+        airflow connections add fs_default --conn-type fs
+    restart: on-failure
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-db-volume:

@@ -1,0 +1,13 @@
+-- =============================================================================
+-- Inicialización de la Capa Gold en PostgreSQL.
+-- =============================================================================
+-- Postgres ejecuta los scripts de /docker-entrypoint-initdb.d UNA sola vez,
+-- cuando el volumen de datos se inicializa vacío (primer arranque o tras
+-- `docker compose down -v`).
+--
+-- La imagen ya crea la base 'airflow' (metadata del orquestador) vía la
+-- variable POSTGRES_DB. Aquí creamos la SEGUNDA base, 'supermarket', que aloja
+-- la Capa Gold modelada por dbt — separada de la metadata para no mezclar
+-- responsabilidades.
+-- =============================================================================
+CREATE DATABASE supermarket;

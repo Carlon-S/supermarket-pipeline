@@ -1,0 +1,20 @@
+version: 2
+
+# Descripciones y tests de la Capa Gold (marts).
+models:
+  - name: fct_sales
+    description: "Gold por transacción: amount_usd (USD) y banderas de calidad."
+    columns:
+      - name: transaction_id
+        data_tests:
+          - not_null
+          - unique
+      - name: amount_usd
+        data_tests:
+          - not_null
+  - name: fct_sales_daily
+    description: "Gold por tienda y día: KPIs de negocio en USD."
+    columns:
+      - name: store_id
+        data_tests:
+          - not_null

@@ -1,0 +1,28 @@
+# =============================================================================
+# Artefactos generados — NO se versionan (se regeneran al ejecutar el pipeline).
+# =============================================================================
+
+# dbt: compilados, logs y estado
+dbt_project/target/
+dbt_project/logs/
+dbt_project/.user.yml
+
+# Airflow: logs de ejecución
+airflow/logs/
+
+# Beam: salidas del pipeline (Parquet de Silver + rejected_sales.csv)
+beam/output/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Sistema operativo / editor
+.DS_Store
+.vscode/
+
+# =============================================================================
+# NOTA: .env SÍ se versiona a propósito. Solo contiene credenciales locales de
+# desarrollo (no secretos reales), para que el proyecto corra con un único
+# `docker compose up`. En un proyecto real iría aquí + un .env.example.
+# =============================================================================

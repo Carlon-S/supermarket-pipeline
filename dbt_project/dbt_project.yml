@@ -1,0 +1,28 @@
+# =============================================================================
+# Configuración del proyecto dbt — Capa Gold del pipeline Super-Market.
+# =============================================================================
+# Transforma la tabla raw.silver_sales (cargada por el loader) en modelos de
+# negocio, en cadena: staging -> intermediate -> marts.
+#
+# Estrategia de materialización:
+#   - staging / intermediate -> VIEW  (livianas, siempre reflejan la fuente)
+#   - marts                  -> TABLE (capa de servicio, lectura rápida para BI)
+# =============================================================================
+name: 'supermarket'
+version: '1.0.0'
+config-version: 2
+profile: 'supermarket'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  supermarket:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

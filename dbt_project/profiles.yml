@@ -1,0 +1,15 @@
+# Perfil de conexión de dbt al PostgreSQL del docker-compose.
+# 'host: postgres' es el nombre del servicio en la red de Docker; los modelos
+# se construyen en el esquema 'public' de la base 'supermarket'.
+supermarket:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: postgres
+      port: 5432
+      user: supermarket
+      password: supermarket
+      dbname: supermarket
+      schema: public
+      threads: 4

@@ -1,0 +1,24 @@
+version: 2
+
+# Declara la fuente (raw.silver_sales, cargada por el loader) y los tests
+# genéricos sobre el modelo de staging.
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: silver_sales
+        description: "Capa Silver aterrizada en Postgres por el loader (columnas JSONB)."
+
+models:
+  - name: stg_sales
+    description: "Capa Silver aplanada y tipada; una fila por venta."
+    columns:
+      - name: transaction_id
+        data_tests:
+          - not_null
+          - unique
+      - name: currency
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['CLP', 'PEN', 'ARS']
