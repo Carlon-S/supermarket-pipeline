@@ -4,7 +4,7 @@ Pipeline de datos **batch** con arquitectura **Medallion** (Bronze → Silver �
 que consolida las ventas de Super-Market (Santiago, Lima y Buenos Aires) desde
 archivos CSV crudos hasta una capa analítica confiable en **USD**, lista para BI.
 
-> Bases de Datos a gran escala — Semestre 1, 2026.
+> Bases de Datos a gran escala — Semestre 1, 2026 - USM.
 
 ## Integrantes
 
