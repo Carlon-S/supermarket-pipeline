@@ -136,9 +136,14 @@ def _calcular_id_lote(*rutas):
 
 
 def _preparar_salida():
-    """Limpia la carpeta de salida para garantizar una corrida idempotente."""
-    if os.path.exists(DIR_SALIDA):
-        shutil.rmtree(DIR_SALIDA)
+    """Limpia la carpeta de salida para garantizar una corrida idempotente.
+
+    Usa ignore_errors=True para tolerar interferencias externas durante el
+    borrado (ej. sincronización de OneDrive), que de otro modo provocan un
+    FileNotFoundError por condición de carrera. Las salidas se sobrescriben
+    igual, así que descartar un borrado parcial no afecta la idempotencia.
+    """
+    shutil.rmtree(DIR_SALIDA, ignore_errors=True)
     os.makedirs(os.path.join(DIR_SALIDA, "silver"), exist_ok=True)
 
 
